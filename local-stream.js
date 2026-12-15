@@ -100,15 +100,15 @@ self.addEventListener('fetch', (event) => {
   }
 })
 
-const shellFiles = {"":"1f62341829072296f9c064bfe757cdae5d20d37164d1e10ec564756cbfaa9b26","mark.svg":"581e6bcdab740e8a7dd96ed11ef0b77ab29d3e94c2204d3c3fdf317abd4d6d09","assets/jsQR-b544cf2eb9fc.js":"b544cf2eb9fca8ddbcc7133129ef5360684c964b89deab5eed359843d7d60ea0"}
+const shellFiles = {"":"80903ddd6c09b321f6c933f6bfc55a57f221a7a43f97faaf139f6c761bb33481","assets/jsQR-b544cf2eb9fc.js":"b544cf2eb9fca8ddbcc7133129ef5360684c964b89deab5eed359843d7d60ea0"}
+const shellTemplate = ["<!doctype html>\n<html lang=\"zh-CN\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"referrer\" content=\"no-referrer\">\n  <meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'self'; connect-src 'self'; media-src 'self' blob:; img-src 'self' blob: data:; script-src 'self' 'sha256-zOcnomTeVz5UK1TmRA+m9kGaG2kL/5LQGRtZemHusaU='; worker-src 'self'; style-src 'self' 'unsafe-inline'; form-action 'none'; object-src 'none'; base-uri 'none'\">\n  <meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content\">\n  <meta name=\"theme-color\" content=\"#0f1012\">\n  <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n  <meta name=\"mobile-web-app-capable\" content=\"yes\">\n  <title>AnaTok｜系统解剖学</title>\n  <link rel=\"icon\" href=\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCIgZmlsbD0ibm9uZSI+CiAgPHBhdGggZD0iTTEwIDMuM1ExMCAxIDEyLjUgMUgzMWE1IDUgMCAwIDEgNSA1djE1bC01LjUgMlY2SDEwWiIgZmlsbD0iI2ZmNzE4NSIvPgogIDxwYXRoIGQ9Ik0zMCAzNi43cTAgMi4zLTIuNSAyLjNIOWE1IDUgMCAwIDEtNS01VjE5bDUuNS0ydjE3SDMwWiIgZmlsbD0iIzFmYzljOSIvPgogIDxyZWN0IHg9IjciIHk9IjUiIHdpZHRoPSIyNiIgaGVpZ2h0PSIzMCIgcng9IjYuNSIgZmlsbD0iIzVhZjFjNiIgc3Ryb2tlPSIjMTAxNDE2IiBzdHJva2Utd2lkdGg9IjEuNzUiLz4KICA8cGF0aCBkPSJNMTYgMTMuOWExLjQgMS40IDAgMCAxIDIuMTUtMS4xOGw5LjEgNi4xYTEuNDEgMS40MSAwIDAgMSAwIDIuMzZsLTkuMSA2LjFBMS40IDEuNCAwIDAgMSAxNiAyNi4xWiIgZmlsbD0iIzEwMTYxOSIvPgo8L3N2Zz4K\" type=\"image/svg+xml\">\n  \n  <style id=\"at-theme\">","</style>\n</head>\n<body style=\"margin:0;background:#0f1012\">\n<div id=\"root\"><div class=\"pages-launch\"><img width=\"33\" height=\"33\" src=\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCIgZmlsbD0ibm9uZSI+CiAgPHBhdGggZD0iTTEwIDMuM1ExMCAxIDEyLjUgMUgzMWE1IDUgMCAwIDEgNSA1djE1bC01LjUgMlY2SDEwWiIgZmlsbD0iI2ZmNzE4NSIvPgogIDxwYXRoIGQ9Ik0zMCAzNi43cTAgMi4zLTIuNSAyLjNIOWE1IDUgMCAwIDEtNS01VjE5bDUuNS0ydjE3SDMwWiIgZmlsbD0iIzFmYzljOSIvPgogIDxyZWN0IHg9IjciIHk9IjUiIHdpZHRoPSIyNiIgaGVpZ2h0PSIzMCIgcng9IjYuNSIgZmlsbD0iIzVhZjFjNiIgc3Ryb2tlPSIjMTAxNDE2IiBzdHJva2Utd2lkdGg9IjEuNzUiLz4KICA8cGF0aCBkPSJNMTYgMTMuOWExLjQgMS40IDAgMCAxIDIuMTUtMS4xOGw5LjEgNi4xYTEuNDEgMS40MSAwIDAgMSAwIDIuMzZsLTkuMSA2LjFBMS40IDEuNCAwIDAgMSAxNiAyNi4xWiIgZmlsbD0iIzEwMTYxOSIvPgo8L3N2Zz4K\" alt=\"\">AnaTok<noscript>请启用 JavaScript 后重新打开。</noscript></div></div>\n<script type=\"module\">","</script>\n</body>\n</html>\n"]
 // The build injects a closed list of shell paths and their exact digests.
-// Only the bare entry URL, icon and optional QR module qualify. The catalog,
+// Only the bare entry URL and optional QR module qualify. The catalog,
 // media, query strings, fragments and any user-supplied URLs are excluded.
 const shellPrefix = 'anatok-public:' + self.registration.scope + ':'
 const shellName = shellPrefix + shellFiles[''].slice(0, 20)
 const shellTargets = new Map(Object.entries(shellFiles).map(([file, hash]) =>
   [new URL(file, self.registration.scope).href, hash]))
-const ongoing = new Map()
 
 async function validated(url, response) {
   if (!response.ok || response.redirected || response.type === 'opaque') return false
@@ -117,38 +117,39 @@ async function validated(url, response) {
   const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
   return Array.from(hash, n => n.toString(16).padStart(2,'0')).join('') === shellTargets.get(url)
 }
-async function saveShell(url) {
-  if (!shellTargets.has(url)) return
-  if (ongoing.has(url)) return ongoing.get(url)
-  const task = (async () => {
-    const cache = await caches.open(shellName)
-    if (await cache.match(url)) return
-    for (const mode of ['force-cache', 'reload']) {
-      const response = await fetch(url, {cache: mode, credentials: 'omit', redirect:'error', referrerPolicy:'no-referrer'})
-      if (await validated(url, response)) {
-        await cache.put(url, response)
-        return
-      }
-    }
-  })()
-  ongoing.set(url, task)
-  try { await task } finally { ongoing.delete(url) }
-}
-async function prepareShell() {
-  // Camera code is only requested when the user elects to scan a reply.
+async function prepareShell(parts) {
   const root = self.registration.scope
-  await Promise.all([saveShell(root), saveShell(new URL('mark.svg', root).href)])
   const cache = await caches.open(shellName)
-  if (await cache.match(root)) {
-    for (const key of await caches.keys()) {
-      if (key.startsWith(shellPrefix) && key !== shellName) await caches.delete(key)
+  if (!(await cache.match(root))) {
+    // Only code/style from the signed-off build qualify for the offline
+    // entry. Data from a page is untrusted until the full digest matches.
+    const [head, middle, tail] = shellTemplate
+    if (typeof parts.style === 'string' && typeof parts.script === 'string' &&
+        parts.style.length < 100000 && parts.script.length < 550000) {
+      const page = head + parts.style + middle + parts.script + tail
+      const response = new Response(page, {headers: {'content-type':'text/html; charset=utf-8'}})
+      if (await validated(root, response)) await cache.put(root, response)
+    }
+    // An older open tab may be controlled by a newly installed worker.
+    if (!(await cache.match(root))) {
+      const page = await fetch(root, {cache:'reload', credentials:'omit', redirect:'error', referrerPolicy:'no-referrer'})
+      if (await validated(root, page)) await cache.put(root, page)
     }
   }
+  if (!(await cache.match(root))) return false
+  for (const key of await caches.keys()) {
+    if (key.startsWith(shellPrefix) && key !== shellName) await caches.delete(key)
+  }
+  return true
 }
 self.addEventListener('message', event => {
-  if (event.data === 'anatok-cache-shell' && event.source?.url.startsWith(self.registration.scope)) {
-    event.waitUntil(prepareShell().catch(() => {}))
-  }
+  if (event.data?.op !== 'anatok-cache-shell' || !event.source?.url.startsWith(self.registration.scope)) return
+  const port = event.ports[0]
+  if (!port) return
+  event.waitUntil(prepareShell(event.data)
+    .then(ready => port.postMessage({ ready }))
+    .catch(() => port.postMessage({ ready: false }))
+    .finally(() => port.close()))
 })
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return
