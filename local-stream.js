@@ -99,3 +99,76 @@ self.addEventListener('fetch', (event) => {
     )
   }
 })
+
+const shellFiles = {"":"1f62341829072296f9c064bfe757cdae5d20d37164d1e10ec564756cbfaa9b26","mark.svg":"581e6bcdab740e8a7dd96ed11ef0b77ab29d3e94c2204d3c3fdf317abd4d6d09","assets/jsQR-b544cf2eb9fc.js":"b544cf2eb9fca8ddbcc7133129ef5360684c964b89deab5eed359843d7d60ea0"}
+// The build injects a closed list of shell paths and their exact digests.
+// Only the bare entry URL, icon and optional QR module qualify. The catalog,
+// media, query strings, fragments and any user-supplied URLs are excluded.
+const shellPrefix = 'anatok-public:' + self.registration.scope + ':'
+const shellName = shellPrefix + shellFiles[''].slice(0, 20)
+const shellTargets = new Map(Object.entries(shellFiles).map(([file, hash]) =>
+  [new URL(file, self.registration.scope).href, hash]))
+const ongoing = new Map()
+
+async function validated(url, response) {
+  if (!response.ok || response.redirected || response.type === 'opaque') return false
+  const bytes = await response.clone().arrayBuffer()
+  if (bytes.byteLength > 650000) return false
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
+  return Array.from(hash, n => n.toString(16).padStart(2,'0')).join('') === shellTargets.get(url)
+}
+async function saveShell(url) {
+  if (!shellTargets.has(url)) return
+  if (ongoing.has(url)) return ongoing.get(url)
+  const task = (async () => {
+    const cache = await caches.open(shellName)
+    if (await cache.match(url)) return
+    for (const mode of ['force-cache', 'reload']) {
+      const response = await fetch(url, {cache: mode, credentials: 'omit', redirect:'error', referrerPolicy:'no-referrer'})
+      if (await validated(url, response)) {
+        await cache.put(url, response)
+        return
+      }
+    }
+  })()
+  ongoing.set(url, task)
+  try { await task } finally { ongoing.delete(url) }
+}
+async function prepareShell() {
+  // Camera code is only requested when the user elects to scan a reply.
+  const root = self.registration.scope
+  await Promise.all([saveShell(root), saveShell(new URL('mark.svg', root).href)])
+  const cache = await caches.open(shellName)
+  if (await cache.match(root)) {
+    for (const key of await caches.keys()) {
+      if (key.startsWith(shellPrefix) && key !== shellName) await caches.delete(key)
+    }
+  }
+}
+self.addEventListener('message', event => {
+  if (event.data === 'anatok-cache-shell' && event.source?.url.startsWith(self.registration.scope)) {
+    event.waitUntil(prepareShell().catch(() => {}))
+  }
+})
+self.addEventListener('fetch', event => {
+  if (event.request.method !== 'GET') return
+  const target = new URL(event.request.url)
+  target.hash = ''
+  const url = target.href
+  if (!shellTargets.has(url)) return
+  event.respondWith((async () => {
+    try {
+      const cache = await caches.open(shellName)
+      const cached = await cache.match(url)
+      if (cached) return cached
+    } catch { /* site storage may be disabled */ }
+    const response = await fetch(event.request)
+    try {
+      if (await validated(url, response)) {
+        const cache = await caches.open(shellName)
+        await cache.put(url, response.clone())
+      }
+    } catch { /* online access still works without cache storage */ }
+    return response
+  })())
+})
